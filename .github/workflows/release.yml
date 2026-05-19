@@ -1,9 +1,7 @@
 name: Auto Release
 
 on:
-  push:
-    branches:
-      - main
+  workflow_dispatch:
 
 permissions:
   contents: write
@@ -25,23 +23,38 @@ jobs:
         run: |
           mkdir -p dist
           go mod tidy
-          GOOS=darwin GOARCH=arm64 go build -o dist/lc-darwin-arm64
-          GOOS=darwin GOARCH=amd64 go build -o dist/lc-darwin-amd64
-          GOOS=linux GOARCH=amd64 go build -o dist/lc-linux-amd64
-          GOOS=linux GOARCH=arm64 go build -o dist/lc-linux-arm64
-          GOOS=windows GOARCH=amd64 go build -o dist/lc-windows-amd64.exe
+
+          # Linux
+          CGO_ENABLED=0 GOOS=linux GOARCH=amd64 go build -ldflags="-s -w" -o dist/lc-linux-amd64
+          CGO_ENABLED=0 GOOS=linux GOARCH=arm64 go build -ldflags="-s -w" -o dist/lc-linux-arm64
+
+          # macOS
+          CGO_ENABLED=0 GOOS=darwin GOARCH=amd64 go build -ldflags="-s -w" -o dist/lc-darwin-amd64
+          CGO_ENABLED=0 GOOS=darwin GOARCH=arm64 go build -ldflags="-s -w" -o dist/lc-darwin-arm64
+
+          # Windows
+          CGO_ENABLED=0 GOOS=windows GOARCH=amd64 go build -ldflags="-s -w" -o dist/lc-windows-amd64.exe
 
       - name: Generate checksums
         run: |
           cd dist
-          shasum -a 256 * > checksums.txt
+          sha256sum * > checksums.txt
 
-      - name: Create or Update Release
+      - name: Delete old latest release
+        uses: dev-drprasad/delete-tag-and-release@v1.1
+        with:
+          delete_release: true
+          tag_name: latest
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        continue-on-error: true
+
+      - name: Create Release
         uses: softprops/action-gh-release@v2
         with:
           tag_name: latest
           name: "Latest Build"
-          body: "Auto-generated build from main branch"
+          body: "Auto-generated build"
           files: dist/*
           draft: false
           prerelease: false
