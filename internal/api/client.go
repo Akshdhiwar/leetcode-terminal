@@ -116,6 +116,7 @@ type QuestionDetailResponse struct {
 }
 
 type Question struct {
+	QuestionId         string    `json:"questionId"`
 	QuestionFrontendId string    `json:"questionFrontendId"`
 	Title              string    `json:"title"`
 	TitleSlug          string    `json:"titleSlug"`
@@ -245,7 +246,7 @@ func (c *Client) findSlugBySearch(num string) (string, error) {
 func (c *Client) GetQuestionBySlug(slug string) (*Question, error) {
 	query := `query questionData($titleSlug: String!) {
 		question(titleSlug: $titleSlug) {
-			questionFrontendId title titleSlug difficulty content isPaidOnly
+			questionId questionFrontendId title titleSlug difficulty content isPaidOnly
 			topicTags { name slug } stats hints sampleTestCase exampleTestcases
 			metaData status codeSnippets { lang langSlug code }
 		}
@@ -337,7 +338,7 @@ func (c *Client) TestCode(slug, lang, code, testInput string) (string, error) {
 		return "", err
 	}
 	payload := map[string]interface{}{
-		"lang": lang, "question_id": q.QuestionFrontendId,
+		"lang": lang, "question_id": q.QuestionId,
 		"typed_code": StripSubmitCode(code), "data_input": testInput,
 	}
 	b, err := c.doSubmitRequest("POST",
@@ -363,7 +364,7 @@ func (c *Client) SubmitCode(slug, lang, code string) (string, error) {
 		return "", err
 	}
 	payload := map[string]interface{}{
-		"lang": lang, "question_id": q.QuestionFrontendId,
+		"lang": lang, "question_id": q.QuestionId,
 		"typed_code": StripSubmitCode(code),
 	}
 	b, err := c.doSubmitRequest("POST",
